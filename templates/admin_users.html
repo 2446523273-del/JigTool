@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户权限管理 - Jig工具平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1890ff;
+            --secondary-color: #52c41a;
+            --warning-color: #faad14;
+            --danger-color: #ff4d4f;
+            --light-bg: #f5f5f5;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--light-bg);
+            margin: 0;
+            padding: 0;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            padding: 12px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar .navbar-brand {
+            font-weight: bold;
+            font-size: 20px;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        
+        .page-header {
+            background-color: white;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+        
+        .page-header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #262626;
+        }
+        
+        .action-bar {
+            background-color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        .search-filter {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-active {
+            background-color: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+        
+        .status-inactive {
+            background-color: #fff2f0;
+            color: #ff4d4f;
+            border: 1px solid #ffccc7;
+        }
+        
+        .table-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table th {
+            background-color: #fafafa;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 2px solid #e8e8e8;
+        }
+        
+        .table td {
+            vertical-align: middle;
+            font-size: 14px;
+        }
+        
+        .btn-group-sm .btn {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+        
+        .role-tag {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            background-color: #e6f7ff;
+            color: var(--primary-color);
+            border: 1px solid #91d5ff;
+        }
+        
+        /* 优化用户下拉菜单 */
+        .user-menu {
+            position: relative;
+        }
+        
+        .dropdown-toggle {
+            background-color: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .dropdown-toggle:hover,
+        .dropdown-toggle:focus {
+            background-color: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.3);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .dropdown-toggle::after {
+            margin-left: 8px;
+        }
+        
+        .dropdown-menu {
+            margin-top: 8px;
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            padding: 8px 0;
+            min-width: 180px;
+            backdrop-filter: blur(10px);
+            background-color: rgba(255, 255, 255, 0.95);
+        }
+        
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #262626;
+            transition: all 0.2s ease;
+            border-radius: 8px;
+            margin: 0 4px;
+        }
+        
+        .dropdown-item:hover,
+        .dropdown-item:focus {
+            background-color: #f0f5ff;
+            color: var(--primary-color);
+            transform: translateX(4px);
+        }
+        
+        .dropdown-item i {
+            width: 16px;
+            text-align: center;
+        }
+        
+        .dropdown-divider {
+            margin: 8px 0;
+            border-color: #f0f0f0;
+        }
+        
+        .tool-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 4px 0;
+        }
+        
+        .tool-tag {
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            background-color: #f0f0f0;
+            color: #666;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #262626;
+        }
+        
+        @media (max-width: 768px) {
+            .action-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-filter {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .table-container {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="navbar navbar-tabs">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/dashboard/">
+                <i class="fas fa-cogs me-2"></i>
+                Jig工具平台
+            </a>
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard/">
+                        <i class="fas fa-home me-1"></i>
+                        仪表盘
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/level-editor/">
+                        <i class="fas fa-puzzle-piece me-1"></i>
+                        关卡编辑器
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/cloud/">
+                        <i class="fas fa-cloud me-1"></i>
+                        云端版本管理
+                    </a>
+                </li>
+                <li class="nav-item" id="review-center-tab">
+                    <a class="nav-link" href="/admin/review/">
+                        <i class="fas fa-check-circle me-1"></i>
+                        审核中心
+                    </a>
+                </li>
+                <li class="nav-item" id="user-management-tab">
+                    <a class="nav-link" href="/admin/users/">
+                        <i class="fas fa-users me-1"></i>
+                        用户管理
+                    </a>
+                </li>
+            </ul>
+            <div class="user-info">
+                <span class="navbar-text" id="navbar-username">用户</span>
+                <button class="btn btn-sm btn-outline-light ms-3" onclick="logout()">
+                    <i class="fas fa-sign-out-alt me-1"></i>退出登录
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <style>
+        /* Tab导航样式 */
+        .navbar-tabs {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            padding: 0 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar-tabs .nav-tabs {
+            border-bottom: none;
+        }
+        
+        .navbar-tabs .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border: none;
+            border-radius: 0;
+            padding: 16px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-tabs .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .navbar-tabs .nav-link.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-bottom: 2px solid white;
+        }
+        
+        .navbar-tabs .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        @media (max-width: 992px) {
+            .navbar-tabs .nav-link {
+                padding: 12px 16px;
+                font-size: 13px;
+            }
+        }
+    </style>
+    
+    <!-- 主内容区 -->
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-users me-2"></i>
+                用户权限管理
+            </h1>
+            <p class="text-muted mt-2">管理系统用户和权限分配</p>
+        </div>
+        
+        <!-- 操作栏 -->
+        <div class="action-bar">
+            <!-- 用户管理操作 -->
+            <div id="users-action-bar">
+                <div class="search-filter">
+                    <div class="input-group" style="max-width: 300px;">
+                        <input type="text" class="form-control" placeholder="搜索用户名或邮箱" id="search-input">
+                        <button class="btn btn-primary" onclick="searchUsers()">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                    <div class="input-group" style="max-width: 200px;">
+                        <select class="form-select" id="role-filter">
+                            <option value="">所有角色</option>
+                            <option value="super_admin">超级管理员</option>
+                            <option value="tool_admin">工具管理员</option>
+                        </select>
+                    </div>
+                    <div class="input-group" style="max-width: 200px;">
+                        <select class="form-select" id="status-filter">
+                            <option value="">所有状态</option>
+                            <option value="active">启用</option>
+                            <option value="inactive">禁用</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-outline-secondary" onclick="resetFilters()">
+                        <i class="fas fa-sync-alt"></i>
+                        重置
+                    </button>
+                    <button class="btn btn-primary" onclick="openAddUserModal()">
+                        <i class="fas fa-plus me-1"></i>
+                        新增用户
+                    </button>
+                    <button class="btn btn-danger" onclick="batchDeleteUsers()">
+                        <i class="fas fa-trash-alt me-1"></i>
+                        批量删除
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 组管理操作 -->
+            <div id="groups-action-bar" style="display: none;">
+                <div class="search-filter">
+                    <div class="input-group" style="max-width: 300px;">
+                        <input type="text" class="form-control" placeholder="搜索组名称" id="group-search-input">
+                        <button class="btn btn-primary" onclick="searchGroups()">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                    <button class="btn btn-outline-secondary" onclick="resetGroupFilters()">
+                        <i class="fas fa-sync-alt"></i>
+                        重置
+                    </button>
+                    <button class="btn btn-primary" onclick="openAddGroupModal()">
+                        <i class="fas fa-plus me-1"></i>
+                        新增组
+                    </button>
+                    <button class="btn btn-danger" onclick="batchDeleteGroups()">
+                        <i class="fas fa-trash-alt me-1"></i>
+                        批量删除
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 标签页导航 -->
+        <div class="table-container">
+            <ul class="nav nav-tabs" id="permission-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users-panel" type="button" role="tab" aria-controls="users-panel" aria-selected="true">用户管理</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="groups-tab" data-bs-toggle="tab" data-bs-target="#groups-panel" type="button" role="tab" aria-controls="groups-panel" aria-selected="false">组管理</button>
+                </li>
+            </ul>
+            
+            <!-- 标签页内容 -->
+            <div class="tab-content" id="permission-tabs-content">
+                <!-- 用户管理面板 -->
+                <div class="tab-pane fade show active" id="users-panel" role="tabpanel" aria-labelledby="users-tab">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th style="width: 30px;">
+                                    <input type="checkbox" id="select-all">
+                                </th>
+                                <th>用户名</th>
+                                <th>角色</th>
+                                <th>分配的工具</th>
+                                <th>最后登录</th>
+                                <th>状态</th>
+                                <th style="width: 180px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table-body">
+                            <!-- 用户数据将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 组管理面板 -->
+                <div class="tab-pane fade" id="groups-panel" role="tabpanel" aria-labelledby="groups-tab">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th style="width: 30px;">
+                                    <input type="checkbox" id="select-all-groups">
+                                </th>
+                                <th>组名称</th>
+                                <th>用户数量</th>
+                                <th>权限数量</th>
+                                <th>创建时间</th>
+                                <th style="width: 180px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="group-table-body">
+                            <!-- 组数据将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加用户模态框 -->
+    <div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addUserModalLabel">
+                        <i class="fas fa-user-plus me-1"></i>
+                        新增用户
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="addUserForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="new-username" class="form-label">用户名</label>
+                            <input type="text" class="form-control" id="new-username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-email" class="form-label">邮箱</label>
+                            <input type="email" class="form-control" id="new-email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-password" class="form-label">密码</label>
+                            <input type="password" class="form-control" id="new-password" required minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label for="new-role" class="form-label">角色</label>
+                            <select class="form-select" id="new-role" required>
+                                <option value="tool_admin">工具管理员</option>
+                                <option value="super_admin">超级管理员</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">分配的工具</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="tool-level" value="level" checked>
+                                <label class="form-check-label" for="tool-level">
+                                    关卡编辑器
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑用户模态框 -->
+    <div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editUserModalLabel">
+                        <i class="fas fa-edit me-1"></i>
+                        编辑用户
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editUserForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="edit-user-id">
+                        <div class="mb-3">
+                            <label for="edit-username" class="form-label">用户名</label>
+                            <input type="text" class="form-control" id="edit-username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-email" class="form-label">邮箱</label>
+                            <input type="email" class="form-control" id="edit-email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-role" class="form-label">角色</label>
+                            <select class="form-select" id="edit-role" required>
+                                <option value="tool_admin">工具管理员</option>
+                                <option value="super_admin">超级管理员</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-status" class="form-label">状态</label>
+                            <select class="form-select" id="edit-status" required>
+                                <option value="active">启用</option>
+                                <option value="inactive">禁用</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-password" class="form-label">密码 (留空则不修改)</label>
+                            <input type="password" class="form-control" id="edit-password" minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">分配的工具</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="edit-tool-level" value="level">
+                                <label class="form-check-label" for="edit-tool-level">
+                                    关卡编辑器
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 用户详情模态框 -->
+    <div class="modal fade" id="userDetailModal" tabindex="-1" aria-labelledby="userDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="userDetailModalLabel">
+                        <i class="fas fa-user-info me-1"></i>
+                        用户详情
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>基本信息</h6>
+                            <div class="border rounded p-3 mb-3">
+                                <div class="mb-2"><strong>用户名:</strong> <span id="detail-username"></span></div>
+                                <div class="mb-2"><strong>邮箱:</strong> <span id="detail-email"></span></div>
+                                <div class="mb-2"><strong>角色:</strong> <span id="detail-role"></span></div>
+                                <div class="mb-2"><strong>状态:</strong> <span id="detail-status"></span></div>
+                                <div class="mb-2"><strong>创建时间:</strong> <span id="detail-created"></span></div>
+                                <div class="mb-2"><strong>最后登录:</strong> <span id="detail-last-login"></span></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>权限信息</h6>
+                            <div class="border rounded p-3 mb-3">
+                                <div><strong>分配的工具:</strong></div>
+                                <div id="detail-tools" class="tool-tags mt-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                    <button type="button" class="btn btn-primary" id="detail-edit-btn">编辑用户</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 新增组模态框 -->
+    <div class="modal fade" id="addGroupModal" tabindex="-1" aria-labelledby="addGroupModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addGroupModalLabel">
+                        <i class="fas fa-users-cog me-1"></i>
+                        新增组
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="addGroupForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="new-group-name" class="form-label">组名称</label>
+                            <input type="text" class="form-control" id="new-group-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">权限分配</label>
+                            <div id="new-group-permissions" style="max-height: 300px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 4px; padding: 12px;">
+                                <!-- 权限列表将通过JavaScript动态生成 -->
+                                <div class="text-center text-muted">加载权限中...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑组模态框 -->
+    <div class="modal fade" id="editGroupModal" tabindex="-1" aria-labelledby="editGroupModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editGroupModalLabel">
+                        <i class="fas fa-edit me-1"></i>
+                        编辑组
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editGroupForm">
+                    <div class="modal-body">
+                        <input type="hidden" id="edit-group-id">
+                        <div class="mb-3">
+                            <label for="edit-group-name" class="form-label">组名称</label>
+                            <input type="text" class="form-control" id="edit-group-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">权限分配</label>
+                            <div id="edit-group-permissions" style="max-height: 300px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 4px; padding: 12px;">
+                                <!-- 权限列表将通过JavaScript动态生成 -->
+                                <div class="text-center text-muted">加载权限中...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 确认删除模态框 -->
+    <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="confirmDeleteModalLabel">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        确认删除
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="delete-confirm-message">您确定要执行删除操作吗？此操作不可恢复。</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete-btn">删除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 查看用户日志模态框 -->
+    <div class="modal fade" id="viewLogsModal" tabindex="-1" aria-labelledby="viewLogsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%); color: white;">
+                    <h5 class="modal-title" id="viewLogsModalLabel">
+                        <i class="fas fa-history me-1"></i>
+                        用户日志
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <input type="hidden" id="view-logs-user-id">
+                        <h6>用户ID: <span id="view-logs-userid-value"></span></h6>
+                    </div>
+                    <div class="action-bar" style="background-color: #f8f9fa; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px;">
+                        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                            <div class="input-group" style="max-width: 250px;">
+                                <input type="text" class="form-control" placeholder="搜索日志描述..." id="log-modal-search-input">
+                                <button class="btn btn-primary" onclick="searchUserLogs()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            <select class="form-select" id="log-modal-action-filter" style="max-width: 150px;">
+                                <option value="">所有操作</option>
+                                <option value="login">登录</option>
+                                <option value="logout">登出</option>
+                                <option value="create">创建</option>
+                                <option value="update">更新</option>
+                                <option value="delete">删除</option>
+                                <option value="submit">提交</option>
+                                <option value="review">审核</option>
+                                <option value="push">推送</option>
+                                <option value="revoke">撤回</option>
+                            </select>
+                            <button class="btn btn-outline-secondary" onclick="resetUserLogFilters()">
+                                <i class="fas fa-sync-alt"></i>
+                                重置
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th style="width: 120px;">时间</th>
+                                    <th style="width: 100px;">操作类型</th>
+                                    <th>描述</th>
+                                    <th style="width: 120px;">IP地址</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-logs-table-body">
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: #8c8c8c; padding: 20px;">
+                                        <i class="fas fa-spinner fa-spin" style="font-size: 24px; margin-bottom: 10px; display: block;"></i>
+                                        <p>加载中...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 引入JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/navigation-tabs.js?v=2"></script>
+    <script src="/static/admin_users.js"></script>
+    <script>
+        // 初始化导航标签
+        initNavigationTabs();
+    </script>
+</body>
+</html>

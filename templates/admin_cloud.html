@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云端版本管理 - Jig工具平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1890ff;
+            --secondary-color: #52c41a;
+            --warning-color: #faad14;
+            --danger-color: #ff4d4f;
+            --light-bg: #f5f5f5;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--light-bg);
+            margin: 0;
+            padding: 0;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            padding: 12px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar .navbar-brand {
+            font-weight: bold;
+            font-size: 20px;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        
+        .page-header {
+            background-color: white;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+        
+        .page-header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #262626;
+        }
+        
+        .action-bar {
+            background-color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        .search-filter {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .table-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table th {
+            background-color: #fafafa;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 2px solid #e8e8e8;
+        }
+        
+        .table td {
+            vertical-align: middle;
+            font-size: 14px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1.5;
+            vertical-align: middle;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .status-active {
+            background-color: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+        
+        .status-revoked {
+            background-color: #fff2f0;
+            color: #ff4d4f;
+            border: 1px solid #ffccc7;
+        }
+        
+        .status-overridden {
+            background-color: #fffbe6;
+            color: #faad14;
+            border: 1px solid #ffe58f;
+        }
+        
+        .btn-group-sm .btn {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+        
+        .timeline {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-left: 30px;
+            margin-bottom: 24px;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #e8e8e8;
+        }
+        
+        .timeline-dot {
+            position: absolute;
+            left: 3px;
+            top: 5px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            border: 3px solid white;
+            box-shadow: 0 0 0 2px var(--primary-color);
+        }
+        
+        .timeline-content {
+            background-color: #fafafa;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .timeline-title {
+            margin: 0 0 8px 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .timeline-meta {
+            font-size: 12px;
+            color: #8c8c8c;
+        }
+        
+        .version-badge {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .btn {
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 6px;
+            padding: 8px 16px;
+            transition: all 0.3s;
+        }
+        
+        /* 优化用户下拉菜单 */
+        .user-menu {
+            position: relative;
+        }
+        
+        .dropdown-toggle {
+            background-color: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .dropdown-toggle:hover,
+        .dropdown-toggle:focus {
+            background-color: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.3);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .dropdown-toggle::after {
+            margin-left: 8px;
+        }
+        
+        .dropdown-menu {
+            margin-top: 8px;
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            padding: 8px 0;
+            min-width: 180px;
+            backdrop-filter: blur(10px);
+            background-color: rgba(255, 255, 255, 0.95);
+        }
+        
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #262626;
+            transition: all 0.2s ease;
+            border-radius: 8px;
+            margin: 0 4px;
+        }
+        
+        .dropdown-item:hover,
+        .dropdown-item:focus {
+            background-color: #f0f5ff;
+            color: var(--primary-color);
+            transform: translateX(4px);
+        }
+        
+        .dropdown-item i {
+            width: 16px;
+            text-align: center;
+        }
+        
+        .dropdown-divider {
+            margin: 8px 0;
+            border-color: #f0f0f0;
+        }
+        
+        /* JSON版本记录框样式 */
+        .json-version-box {
+            margin-bottom: 32px;
+            padding: 20px;
+            background: white;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .json-version-box:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+        
+        /* 版本表格样式 */
+        .version-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        .version-table th {
+            background-color: #fafafa;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            color: #262626;
+            border-bottom: 2px solid #e8e8e8;
+        }
+        
+        .version-table td {
+            padding: 12px 16px;
+            vertical-align: middle;
+            font-size: 14px;
+            color: #595959;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .version-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .version-table tr:hover {
+            background-color: #fafafa;
+        }
+        
+        /* 确保状态标签显示正常 */
+        .version-table td .status-badge {
+            display: inline-block !important;
+            white-space: nowrap !important;
+            vertical-align: middle !important;
+            text-align: center !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="navbar navbar-tabs">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/dashboard/">
+                <i class="fas fa-cogs me-2"></i>
+                Jig工具平台
+            </a>
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard/">
+                        <i class="fas fa-home me-1"></i>
+                        仪表盘
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/level-editor/">
+                        <i class="fas fa-puzzle-piece me-1"></i>
+                        关卡编辑器
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/cloud/">
+                        <i class="fas fa-cloud me-1"></i>
+                        云端版本管理
+                    </a>
+                </li>
+                <li class="nav-item" id="review-center-tab">
+                    <a class="nav-link" href="/admin/review/">
+                        <i class="fas fa-check-circle me-1"></i>
+                        审核中心
+                    </a>
+                </li>
+                <li class="nav-item" id="user-management-tab">
+                    <a class="nav-link" href="/admin/users/">
+                        <i class="fas fa-users me-1"></i>
+                        用户管理
+                    </a>
+                </li>
+            </ul>
+            <div class="user-info">
+                <span class="navbar-text" id="navbar-username">用户</span>
+                <button class="btn btn-sm btn-outline-light ms-3" onclick="logout()">
+                    <i class="fas fa-sign-out-alt me-1"></i>退出登录
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <style>
+        /* Tab导航样式 */
+        .navbar-tabs {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            padding: 0 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar-tabs .nav-tabs {
+            border-bottom: none;
+        }
+        
+        .navbar-tabs .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border: none;
+            border-radius: 0;
+            padding: 16px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-tabs .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .navbar-tabs .nav-link.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-bottom: 2px solid white;
+        }
+        
+        .navbar-tabs .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        @media (max-width: 992px) {
+            .navbar-tabs .nav-link {
+                padding: 12px 16px;
+                font-size: 13px;
+            }
+        }
+    </style>
+    
+    <!-- 主内容区 -->
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-cloud me-2"></i>
+                云端版本管理
+            </h1>
+            <p class="text-muted mt-2">管理和监控已推送的云端版本</p>
+        </div>
+        
+        <!-- 操作栏 -->
+        <div class="action-bar">
+            <div class="search-filter">
+                <div class="input-group" style="max-width: 300px;">
+                    <input type="text" class="form-control" placeholder="搜索版本号或文件名" id="search-input">
+                    <button class="btn btn-primary" onclick="searchVersions()">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div class="input-group" style="max-width: 200px;">
+                    <select class="form-select" id="status-filter">
+                        <option value="">所有状态</option>
+                        <option value="active">已发布</option>
+                        <option value="revoked">已撤回</option>
+                    </select>
+                </div>
+                <button class="btn btn-outline-secondary" onclick="resetFilters()">
+                    <i class="fas fa-sync-alt"></i>
+                    重置
+                </button>
+            </div>
+            <div>
+                <button class="btn btn-primary" onclick="compareVersions()">
+                    <i class="fas fa-exchange-alt me-1"></i>
+                    版本对比
+                </button>
+            </div>
+        </div>
+        
+        <!-- 已推送版本列表 -->
+        <div class="table-container">
+            <!-- 版本数据将通过JavaScript动态生成，按文件名分组显示 -->
+            <div id="version-table-body">
+            </div>
+        </div>
+        
+        <!-- 推送历史时间线 -->
+        <div class="timeline">
+            <h2 style="margin: 0 0 24px 0; font-size: 20px; color: #262626;">
+                <i class="fas fa-history me-1"></i>
+                推送历史时间线
+            </h2>
+            <div id="timeline-container">
+                <!-- 时间线数据将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- 引入JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/navigation-tabs.js?v=2"></script>
+    <script src="/static/version-comparison.js"></script>
+    <script src="/static/admin_cloud.js"></script>
+    <script>
+        // 初始化导航标签
+        initNavigationTabs();
+    </script>
+</body>
+</html>

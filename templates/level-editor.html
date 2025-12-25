@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关卡编辑器 - Jig Level Editor</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1890ff;
+            --secondary-color: #52c41a;
+            --warning-color: #faad14;
+            --danger-color: #ff4d4f;
+            --border-color: #d9d9d9;
+            --hover-color: #f5f5f5;
+            --light-bg: #fafafa;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            padding: 6px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar .navbar-brand {
+            font-weight: bold;
+            font-size: 20px;
+            color: white;
+        }
+        
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .action-buttons .btn {
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+        
+        .main-container {
+            display: flex;
+            height: 95vh;
+            padding: 16px;
+            gap: 8px;
+            overflow: hidden;
+        }
+        
+        /* 左侧面板 */
+        .left-panel {
+            display: flex;
+            flex: 0 0 40%;
+            flex-direction: column;
+            gap: 1px;
+            transition: flex 0.3s ease;
+        }
+        
+        .panel-section {
+            background: white;
+            border-radius: 8px;
+            padding: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-section h5 {
+            margin-top: 0;
+            margin-bottom: 16px;
+            color: #262626;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        /* 中间面板内容移到左侧面板 */
+        .middle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        
+        .middle-header h5 {
+            margin: 0;
+            color: #262626;
+        }
+        
+        .middle-content {
+            flex: 1;
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        
+        /* 右侧面板 55% */
+        /* 右侧面板 */
+        .right-panel {
+            flex: 0 0 60%;
+            display: flex;
+            flex-direction: column;
+            transition: flex 0.3s ease;
+        }
+        
+        .right-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .right-header h5 {
+            margin: 0;
+            color: #262626;
+        }
+        
+        .right-content {
+            flex: 1;
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .image-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            overflow-y: auto;
+            padding: 2px;
+            min-height: 0;
+        }
+        
+        /* 响应式布局：当屏幕宽度小于1200px时显示3列 */
+        @media (max-width: 1200px) {
+            .image-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        /* 响应式布局：当屏幕宽度大于1200px时显示4列 */
+        @media (min-width: 1201px) {
+            .image-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        .image-grid.compact {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        
+        /* 紧凑模式下的响应式布局 */
+        @media (max-width: 1200px) {
+            .image-grid.compact {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (min-width: 1201px) {
+            .image-grid.compact {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        .image-item {
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        /* 最近替换区域的卡片样式 - 高度变为原来的2/3 */
+        .recently-replaced-section .image-item {
+            padding: 3px;
+        }
+        
+        .recently-replaced-section .image-name {
+            font-size: 9px;
+        }
+        
+        .recently-replaced-section .recently-replaced-level {
+            font-size: 7px;
+            margin-top: 1px;
+        }
+        
+        .image-item:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(24, 144, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .image-item img {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+            border-radius: 4px;
+            margin-bottom: 4px;
+        }
+        
+        .image-item .image-name {
+            font-size: 12px;
+            color: #595959;
+            text-align: center;
+            word-break: break-all;
+            width: 100%;
+        }
+        
+        .image-item.selected {
+            border-color: var(--primary-color);
+            background-color: #e6f7ff;
+        }
+        
+        .image-item.unused {
+            border-color: var(--secondary-color);
+            border-width: 4px;
+            border-style: solid;
+        }
+        
+        .selected-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0;
+            min-height: 36px;
+        }
+        
+        .tag-chip {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .tag-chip .remove-btn {
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+            opacity: 0.8;
+        }
+        
+        .tag-chip .remove-btn:hover {
+            opacity: 1;
+        }
+        
+        .dropdown-filter {
+            width: auto !important;
+            min-width: 100px !important;
+            text-align: left;
+            padding: 8px 12px;
+            background: white !important;
+            border: 1px solid #d9d9d9 !important;
+            border-radius: 6px !important;
+            color: #262626;
+            font-size: 14px !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            transition: all 0.2s ease !important;
+        }
+        
+        .dropdown-filter:hover {
+            background-color: #f0f8ff !important;
+            border-color: #1890ff !important;
+            box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15) !important;
+        }
+        
+        /* 优化筛选下拉框样式 */
+        #filterDropdownBtn + .dropdown-menu {
+            min-width: auto !important;
+            width: max-content !important;
+            white-space: nowrap !important;
+            border-radius: 8px !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15) !important;
+            padding: 8px 0 !important;
+            left: 0 !important;
+            right: auto !important;
+        }
+        
+        #filterDropdownBtn + .dropdown-menu .dropdown-item {
+            padding: 8px 16px !important;
+            font-size: 14px !important;
+            transition: all 0.2s ease !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+        }
+        
+        #filterDropdownBtn + .dropdown-menu .dropdown-item:hover {
+            background-color: #f0f8ff !important;
+            color: #1890ff !important;
+        }
+        
+        #filterDropdownBtn + .dropdown-menu .dropdown-divider {
+            margin: 4px 0 !important;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.45);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(2px);
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            min-width: 500px;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h4 {
+            margin: 0;
+            color: #262626;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: #8c8c8c;
+            cursor: pointer;
+        }
+        
+        .modal-close:hover {
+            color: #262626;
+        }
+        
+        .search-box {
+            position: relative;
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 6px 12px 6px 32px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8c8c8c;
+            font-size: 14px;
+        }
+        
+        
+        .json-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+        
+        .json-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .json-item:hover {
+            background-color: var(--hover-color);
+        }
+        
+        .json-item.selected {
+            background-color: #e6f7ff;
+            border-left: 3px solid var(--primary-color);
+        }
+        
+        .json-item:last-child {
+            border-bottom: none;
+        }
+        
+        .json-name {
+            font-weight: 500;
+            color: #262626;
+            margin-bottom: 4px;
+        }
+        
+        .json-meta {
+            font-size: 12px;
+            color: #8c8c8c;
+        }
+        
+        .tag-modal-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .tag-categories {
+            width: 30%;
+            border-right: 1px solid var(--border-color);
+            padding-right: 16px;
+            overflow-y: auto;
+        }
+        
+        .tag-category-item {
+            padding: 12px;
+            cursor: pointer;
+            border-radius: 6px;
+            margin-bottom: 4px;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+        
+        .tag-category-item:hover {
+            background-color: var(--hover-color);
+        }
+        
+        .tag-category-item.active {
+            background-color: #e6f7ff;
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+        
+        .tag-options {
+            width: 70%;
+            padding-left: 16px;
+            overflow-y: auto;
+        }
+        
+        .tag-option {
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        
+        .tag-option:hover {
+            border-color: var(--primary-color);
+            background-color: #f0f9ff;
+        }
+        
+        .tag-option.selected {
+            background-color: #e6f7ff;
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+        
+        .tag-option input[type="radio"] {
+            margin-right: 10px;
+            accent-color: var(--primary-color);
+            cursor: pointer;
+        }
+        
+        .tag-option input[type="radio"]:checked {
+            background-color: var(--primary-color);
+        }
+        
+        /* 确保点击整个标签选项时，radio按钮也能被点击 */
+        .tag-option {
+            cursor: pointer;
+        }
+        
+        .tag-option label {
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+        
+        .export-options {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .export-option {
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .export-option:hover {
+            border-color: var(--primary-color);
+            background-color: #f0f9ff;
+        }
+        
+        .export-option.selected {
+            background-color: #e6f7ff;
+            border-color: var(--primary-color);
+        }
+        
+        .export-option label {
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .export-option input {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .export-description {
+            font-size: 13px;
+            color: #8c8c8c;
+            margin-top: 4px;
+            margin-left: 28px;
+        }
+        
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #8c8c8c;
+            margin-bottom: 12px;
+        }
+        
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #8c8c8c;
+            padding: 40px 20px;
+        }
+        
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        .empty-state p {
+            margin: 0;
+        }
+        
+        .btn-icon {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        /* 操作区按钮样式 */
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            min-width: auto;
+        }
+        
+        /* 调整按钮组间距 */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        /* 调整关卡区间控制按钮样式 */
+        #levelStartInput, #levelEndInput {
+            width: 80px;
+            font-size: 14px;
+            padding: 8px 10px;
+            border-radius: 6px;
+        }
+        
+        /* 调整加载按钮样式 */
+        button[onclick="loadLevelRange()"] {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        /* 调整关卡区间选择器样式 */
+        #levelRangeSelect {
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .action-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .action-btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .action-btn-primary:hover {
+            background-color: #40a9ff;
+        }
+        
+        .action-btn-success {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .action-btn-success:hover {
+            background-color: #73d13d;
+        }
+        
+        .action-btn-info {
+            background-color: #13c2c2;
+            color: white;
+        }
+        
+        .action-btn-info:hover {
+            background-color: #36cfc9;
+        }
+        
+        .action-btn-warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+        
+        .action-btn-warning:hover {
+            background-color: #ffc53d;
+        }
+        
+        .action-btn-purple {
+            background-color: #722ed1;
+            color: white;
+        }
+        
+        .action-btn-purple:hover {
+            background-color: #9254de;
+        }
+        
+        .action-btn-yellow {
+            background-color: rgb(255, 250, 107);
+            color: #666;
+            border: 1px solid #ddd;
+        }
+        
+        .action-btn-yellow:hover {
+            background-color: #fff740;
+            border-color: #ccc;
+        }
+        
+        .action-btn-yellow:active {
+            background-color: rgb(255, 250, 107);
+            border-color: #ddd;
+        }
+        
+        .action-btn-primary:active {
+            background-color: #096dd9;
+        }
+        
+        .action-btn-success:active {
+            background-color: #389e0d;
+        }
+        
+        .action-btn-info:active {
+            background-color: #08979c;
+        }
+        
+        .action-btn-warning:active {
+            background-color: #d48806;
+        }
+        
+        .action-btn-purple:active {
+            background-color: #531dab;
+        }
+        
+        /* 关卡图片显示区域 */
+        .level-image-display {
+            flex: 1;
+            background-color: #f0f0f0;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .level-image-display img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        
+        /* 底部按钮区域 */
+        .bottom-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .bottom-buttons .btn {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="navbar navbar-tabs">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/dashboard/">
+                <i class="fas fa-cogs me-2"></i>
+                Jig工具平台
+            </a>
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard/">
+                        <i class="fas fa-home me-1"></i>
+                        仪表盘
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/level-editor/">
+                        <i class="fas fa-puzzle-piece me-1"></i>
+                        关卡编辑器
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/cloud/">
+                        <i class="fas fa-cloud me-1"></i>
+                        云端版本管理
+                    </a>
+                </li>
+                <li class="nav-item" id="review-center-tab">
+                    <a class="nav-link" href="/admin/review/">
+                        <i class="fas fa-check-circle me-1"></i>
+                        审核中心
+                    </a>
+                </li>
+                <li class="nav-item" id="user-management-tab">
+                    <a class="nav-link" href="/admin/users/">
+                        <i class="fas fa-users me-1"></i>
+                        用户管理
+                    </a>
+                </li>
+            </ul>
+            <div class="user-info">
+                <span class="navbar-text" id="navbar-username">用户</span>
+                <button class="btn btn-sm btn-outline-light ms-3" onclick="logout()">
+                    <i class="fas fa-sign-out-alt me-1"></i>退出登录
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <style>
+        /* Tab导航样式 */
+        .navbar-tabs {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            padding: 0 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar-tabs .nav-tabs {
+            border-bottom: none;
+        }
+        
+        .navbar-tabs .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border: none;
+            border-radius: 0;
+            padding: 16px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-tabs .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .navbar-tabs .nav-link.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-bottom: 2px solid white;
+        }
+        
+        .navbar-tabs .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        @media (max-width: 992px) {
+            .navbar-tabs .nav-link {
+                padding: 12px 16px;
+                font-size: 13px;
+            }
+        }
+    </style>
+    
+
+    
+    <!-- 主内容区 -->
+    <div class="main-container">
+        <!-- 左侧面板 (50%) -->
+        <div class="left-panel">
+            <!-- 筛选器、添加标签、已选标签列表 -->
+            <div class="panel-section" style="display: flex; flex-direction: row; gap: 16px; align-items: center; padding: 6px 16px; min-height: 40px;">
+                <!-- 筛选器 -->
+                <div style="flex: 0; min-width: 100px;">
+                    <button id="filterDropdownBtn" class="dropdown-filter" type="button" data-bs-toggle="dropdown">
+                        筛选
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" id="filterUnusedImagesOption" href="#" onclick="filterUnusedImages()">
+                            <i class="fas fa-eye-slash"></i> 未使用
+                        </a></li>
+                        <li><a class="dropdown-item" id="filterUncategorizedImagesOption" href="#" onclick="filterUncategorizedImages()">
+                            <i class="fas fa-tag"></i> 未分类
+                        </a></li>
+                        <li><a class="dropdown-item" id="showTaggedImagesOption" href="#" onclick="showTaggedImages()" style="display: none;">
+                            <i class="fas fa-tags"></i> 显示分类所有图片
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" onclick="resetFilter()">
+                            <i class="fas fa-eye"></i> 显示全部
+                        </a></li>
+                    </ul>
+                </div>
+                
+                <!-- 添加标签 -->
+                <div style="flex: 0; min-width: 45px;">
+                    <button class="action-btn action-btn-primary" onclick="openTagModal()" style="width: 100%; font-size: 16px; padding: 6px 12px;">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                
+                <!-- 已选标签列表 -->
+                <div class="selected-tags" id="selectedTagsContainer" style="flex: 1; margin: 0; min-height: 32px; display: flex; align-items: center;">
+                    <!-- 已选标签动态生成 -->
+                    <div class="empty-state" id="noTagsMessage" style="display: none; padding: 0; margin: 0;">
+                        <i class="fas fa-tags"></i>
+                        <p style="margin: 0; font-size: 14px;">未选择标签</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 图片列表 -->
+            <div class="panel-section" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                <div class="middle-header" style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                    <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
+                        <h5 style="margin: 0;">图片列表</h5>
+                        <!-- 搜索框 -->
+                        <div class="search-box" style="margin: 0; flex: 1; max-width: 200px;">
+                            <i class="fas fa-search"></i>
+                            <input type="text" 
+                                   id="image-search" 
+                                   placeholder="输入文件名..."
+                                   oninput="filterImages()" 
+                                   style="font-size: 14px; padding: 6px 12px 6px 32px; border-radius: 6px; width: 100%; border: 1px solid #d9d9d9;">
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <button class="action-btn action-btn-info" onclick="toggleRecentlyReplacedSection()" id="recentlyReplacedBtn">
+                            最近替换
+                        </button>
+                        <div class="stats-bar" style="margin: 0;">
+                            <span id="image-count">0张图片</span>
+                        </div>
+                        
+                        <!-- 缓存状态和刷新按钮 -->
+                        <div class="cache-controls" style="display: flex; align-items: center; gap: 8px;">
+                            <div id="cache-status" style="font-size: 14px; color: #666; display: flex; align-items: center; gap: 4px;">
+                                <i class="fas fa-sync-alt" id="cache-icon"></i>
+                                <span id="cache-text">加载中...</span>
+                            </div>
+                            <button class="action-btn action-btn-secondary" onclick="refreshImageCache()" id="refresh-cache-btn" title="刷新图片缓存">
+                                刷新
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+                <div class="middle-content" style="flex: 1; margin-top: 1px; display: flex; flex-direction: column;">
+                    <div class="image-grid" id="image-list">
+                        <!-- 图片动态生成 -->
+                        <div class="empty-state" id="noImagesMessage">
+                            <i class="fas fa-images"></i>
+                            <p>请先选择JSON文件</p>
+                            <button class="action-btn action-btn-primary mt-3" onclick="openJsonModal()">
+                                <i class="fas fa-file-code"></i> 选择JSON文件
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 最近替换图片区域 - 移到主图片列表下方 -->
+                    <div class="recently-replaced-section" id="recentlyReplacedSection" style="margin-top: 2px; flex: 0 0 auto; display: none; border-top: 2px solid rgb(195, 194, 194); padding-top: 1px; padding-bottom: 10px;">
+                        <h6 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-history"></i> 最近替换
+                        </h6>
+                        <div class="image-grid" id="recentlyReplacedGrid" style="max-height: 230px; overflow-y: auto; grid-template-columns: repeat(5, 1fr); gap: 10px;">
+                            <div class="empty-state" style="text-align: center; padding: 20px 0; grid-column: 1 / -1;">
+                                <i class="fas fa-clock" style="font-size: 32px; color: #ccc; margin-bottom: 8px;"></i>
+                                <p style="margin: 0; color: #999; font-size: 14px;">暂无图片</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+
+        
+        <!-- 右侧面板 (初始50%，切换后50%) -->
+        <div class="right-panel">
+            <div class="right-content" style="display: flex; flex-direction: column; height: 95%;">
+                <!-- 关卡控制区域容器 - 按钮区域自动换行 -->
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; margin-top: 8px; padding-right: 10px;">
+                    <!-- 关卡展示区间 -->
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <input type="number" id="levelStartInput" class="form-control" placeholder="开始关卡" value="1" min="1" step="100" style="width: 80px; font-size: 14px; padding: 6px 10px;">
+                        <span>到</span>
+                        <input type="number" id="levelEndInput" class="form-control" placeholder="结束关卡" value="200" min="1" step="100" style="width: 80px; font-size: 14px; padding: 6px 10px;">
+                        <button class="btn btn-primary" onclick="loadLevelRange()" style="border-radius: 6px; padding: 6px 12px; font-size: 14px;">
+                            加载
+                        </button>
+                        <select class="form-select" id="levelRangeSelect" onchange="onLevelRangeChange(this)" style="width: auto; font-size: 14px; padding: 6px 10px; border-radius: 6px;">
+                            <option value="1-200">1-200</option>
+                            <option value="201-400">201-400</option>
+                            <option value="401-600">401-600</option>
+                            <option value="601-800">601-800</option>
+                        </select>
+
+                    </div>
+                   <div style="flex: 1; min-width: 0;"></div>
+                    <!-- 操作按钮区 -->
+                    <div class="action-buttons" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="action-btn action-btn-yellow" onclick="openJsonModal()">
+                            选择JSON
+                        </button>
+                        <button class="action-btn action-btn-primary" onclick="saveJsonToLocal()">
+                           保存
+                        </button>
+                        <button class="action-btn action-btn-success" onclick="uploadJsonWithRename()">
+                            提交
+                        </button>
+                        <button class="action-btn action-btn-info" onclick="window.location.href='/local-saves'">
+                            本地记录
+                        </button>
+                        <button class="action-btn action-btn-purple" onclick="openExportModal()">
+                           下载
+                        </button>
+                        <button class="action-btn action-btn-warning position-relative" onclick="toggleNotification()">
+                            <i class="fas fa-bell me-1"></i>
+                            <span id="notification-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none;">0</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 关卡展示画布 -->
+                <div class="mt-3" id="levelCanvas" style="overflow-y: auto; flex: 1; padding: 10px; background-color: #f8f9fa; border-radius: 8px; margin-top: 16px; min-height: 0;">
+                    <div id="levelCardsContainer">
+                        <!-- 关卡卡片动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+
+    </div>
+    
+    <!-- JSON选择弹窗 -->
+    <div class="modal-overlay" id="json-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>选择JSON文件</h4>
+                <button class="modal-close" onclick="closeJsonModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="搜索JSON文件..." oninput="filterJsonFiles(this.value)">
+            </div>
+            <div class="json-list" id="json-list">
+                <!-- JSON文件列表动态生成 -->
+            </div>
+            <!-- 本地JSON记录列表 -->
+            <div class="json-list mt-4" id="local-json-list">
+                <!-- 本地JSON记录列表动态生成 -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- 标签选择弹窗 -->
+    <div class="modal-overlay" id="tag-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>选择标签</h4>
+                <button class="modal-close" onclick="closeTagModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="tag-modal-content">
+                <div class="tag-categories" id="tag-categories">
+                    <!-- 标签目录动态生成 -->
+                </div>
+                <div class="tag-options" id="tagContent">
+                    <div class="empty-state">
+                        <i class="fas fa-tags"></i>
+                        <p>请选择左侧目录</p>
+                    </div>
+                </div>
+            </div>
+            <!-- 已选标签区域 -->
+            <div class="mt-2">
+                <h6>已选标签:</h6>
+                <div class="selected-tags" id="selectedTagsPreview" style="max-height: 100px; overflow-y: auto;">
+                    <!-- 已选标签动态生成 -->
+                </div>
+            </div>
+            <!-- 按钮区域 - 固定在底部 -->
+            <div class="mt-3 text-end" style="border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: auto;">
+                <button class="btn btn-primary" onclick="confirmTags()">
+                    <i class="fas fa-check"></i> 确定
+                </button>
+                <button class="btn btn-secondary" onclick="closeTagModal()">
+                    <i class="fas fa-times"></i> 取消
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导出选项弹窗 -->
+    <div class="modal-overlay" id="export-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>导出选项</h4>
+                <button class="modal-close" onclick="closeExportModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <!-- 导出选项区域，设置overflow-y:auto确保内容过长时可以滚动 -->
+            <div class="export-options" style="flex: 1; overflow-y: auto; margin-bottom: 16px;">
+                <div class="export-option" onclick="selectExportOption('all')">
+                    <label>
+                        <input type="radio" name="exportOption" value="all" checked>
+                        <i class="fas fa-file-archive"></i> 整体导出（全部关卡）
+                    </label>
+                    <div class="export-description">
+                        将当前关卡所有数据打包为一个文件
+                    </div>
+                </div>
+                <div class="export-option" onclick="selectExportOption('split')">
+                    <label>
+                        <input type="radio" name="exportOption" value="split">
+                        <i class="fas fa-file-export"></i> 拆分导出（每1000关一个包）
+                    </label>
+                    <div class="export-description">
+                        将关卡按1000关为单位分割为多个文件
+                    </div>
+                </div>
+            </div>
+            <!-- 按钮区域，固定在底部 -->
+            <div class="mt-4 text-end" style="border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: auto;">
+                <button class="btn btn-primary" onclick="exportLevels()">
+                    <i class="fas fa-download"></i> 导出
+                </button>
+                <button class="btn btn-secondary" onclick="closeExportModal()">
+                    <i class="fas fa-times"></i> 取消
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 提交记录弹窗 -->
+    <div class="modal-overlay" id="notification-modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>提交记录</h4>
+                <button class="modal-close" onclick="closeNotificationModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+                <div id="notification-list">
+                    <!-- 提交记录将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeNotificationModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/navigation-tabs.js?v=2"></script>
+    <script src="/static/level-editor.js?v=2"></script>
+    <script>
+        // 处理关卡区间下拉框变化
+        function onLevelRangeChange(selectElement) {
+            const selectedValue = selectElement.value;
+            const [start, end] = selectedValue.split('-').map(Number);
+            if (start && end) {
+                setLevelRange(start, end);
+            }
+        }
+    </script>
+    <script>
+        // 初始化导航标签
+        initNavigationTabs();
+        
+        // 提交记录系统相关变量
+        
+        // 初始化通知系统（现在显示提交记录）
+        function initNotificationSystem() {
+            // 页面加载时获取提交记录
+            getSubmissionRecords();
+            // 每分钟刷新一次提交记录
+            setInterval(getSubmissionRecords, 60000);
+        }
+        
+        // 获取提交记录
+        async function getSubmissionRecords() {
+            try {
+                const response = await apiCall('/api/level/user-submissions/');
+                
+                if (response && response.ok) {
+                    const data = await response.json();
+                    renderSubmissionRecords(data.submissions || []);
+                }
+            } catch (error) {
+                console.error('获取提交记录失败:', error);
+            }
+        }
+        
+        // 渲染提交记录列表
+        function renderSubmissionRecords(submissions) {
+            const listElement = document.getElementById('notification-list');
+            if (!listElement) return;
+            
+            if (submissions.length === 0) {
+                listElement.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-file-alt"></i>
+                        <p>暂无提交记录</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 按时间倒序排列提交记录
+            const sortedSubmissions = [...submissions].sort((a, b) => 
+                new Date(b.created_at) - new Date(a.created_at)
+            );
+            
+            listElement.innerHTML = sortedSubmissions.map(submission => {
+                // 根据审核状态显示不同的标签样式
+                let statusClass = '';
+                let statusText = '';
+                
+                switch (submission.review_status) {
+                    case 'pending':
+                        statusClass = 'badge-warning';
+                        statusText = '待审核';
+                        break;
+                    case 'approved':
+                        statusClass = 'badge-success';
+                        statusText = '已批准';
+                        break;
+                    case 'rejected':
+                        statusClass = 'badge-danger';
+                        statusText = '已拒绝';
+                        break;
+                    case 'returned':
+                        statusClass = 'badge-info';
+                        statusText = '已退回';
+                        break;
+                    default:
+                        statusClass = 'badge-secondary';
+                        statusText = submission.review_status;
+                }
+                
+                return `
+                    <div class="notification-item" style="padding: 16px; border-bottom: 1px solid #e8e8e8;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                            <div>
+                                <h6 style="margin: 0 0 8px 0; font-weight: 600;">${submission.json_name}</h6>
+                                <div style="font-size: 13px; color: #666; margin-bottom: 8px;">提交时间: ${new Date(submission.created_at).toLocaleString('zh-CN')}</div>
+                                ${submission.rejection_reason ? `<div style="background: #fff1f0; border: 1px solid #ffccc7; border-radius: 6px; padding: 12px; margin-top: 12px; font-size: 13px; color: #cf1322;"><strong>审核意见:</strong> ${submission.rejection_reason}</div>` : ''}
+                            </div>
+                            <div class="badge ${statusClass}" style="background: ${statusClass === 'badge-warning' ? '#faad14' : statusClass === 'badge-danger' ? '#ff4d4f' : statusClass === 'badge-success' ? '#52c41a' : '#8c8c8c'}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 12px;">${statusText}</div>
+                        </div>
+                        <div style="font-size: 12px; color: #999;">任务ID: ${submission.task_id}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // 切换通知弹窗显示
+        function toggleNotification() {
+            const modal = document.getElementById('notification-modal');
+            if (modal.style.display === 'flex') {
+                closeNotificationModal();
+            } else {
+                openNotificationModal();
+            }
+        }
+        
+        // 打开通知弹窗
+        function openNotificationModal() {
+            const modal = document.getElementById('notification-modal');
+            modal.style.display = 'flex';
+            // 获取最新提交记录
+            getSubmissionRecords();
+        }
+        
+        // 关闭通知弹窗
+        function closeNotificationModal() {
+            const modal = document.getElementById('notification-modal');
+            modal.style.display = 'none';
+        }
+        
+        // 直接初始化通知系统，因为DOMContentLoaded事件已经被level-editor.js处理
+        initNotificationSystem();
+    </script>
+</body>
+</html>

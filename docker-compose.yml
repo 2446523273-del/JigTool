@@ -1,0 +1,180 @@
+# docker-compose.yml
+# JigTool项目的Docker Compose配置文件
+# 定义了所有服务的配置和关系
+
+# Docker Compose版本，使用3.8版本（兼容大多数Docker版本）
+version: '3.8'
+
+# 定义所有服务
+services:
+  # -------------------- 🗄️ PostgreSQL数据库服务 --------------------
+  db:
+    # 使用PostgreSQL 15的Alpine镜像（轻量级）
+    image: postgres:15-alpine
+
+    # 挂载卷，用于持久化数据库数据
+    # postgres_data是一个命名卷，数据会保存在Docker管理的位置
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    # 数据库环境变量
+    # 这些变量会在容器启动时用于初始化数据库
+    environment:
+      - POSTGRES_DB=jigtool  # 数据库名称，必须与.env文件中的DB_NAME保持一致
+      - POSTGRES_USER=jiguser  # 数据库用户名，必须与.env文件中的DB_USER保持一致
+      - POSTGRES_PASSWORD=jigpassword  # 数据库密码，必须与.env文件中的DB_PASSWORD保持一致
+
+    # 端口映射，将容器内的5432端口映射到宿主机的5432端口
+    # 这样可以通过宿主机的5432端口访问数据库
+    ports:
+      - "5432:5432"
+
+    # 健康检查，确保数据库服务正常运行
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jiguser -d jigtool"]  # 检查数据库是否就绪
+      interval: 10s  # 每10秒检查一次
+      timeout: 5s  # 检查超时时间为5秒
+      retries: 5  # 最多重试5次
+
+    # 网络配置，将服务加入jig_network网络
+    networks:
+      - jig_network
+
+  # -------------------- 📦 Redis缓存服务 --------------------
+  redis:
+    # 使用Redis 7的Alpine镜像（轻量级）
+    image: redis:7-alpine
+
+    # 端口映射，将容器内的6379端口映射到宿主机的6379端口
+    ports:
+      - "6379:6379"
+
+    # 挂载卷，用于持久化Redis数据
+    volumes:
+      - redis_data:/data
+
+    # 健康检查，确保Redis服务正常运行
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]  # 发送PING命令检查Redis是否就绪
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    # 网络配置
+    networks:
+      - jig_network
+
+  # -------------------- 🌐 Django Web应用服务 --------------------
+  web:
+    # 构建镜像，使用当前目录下的Dockerfile
+    build: .
+
+    # 启动命令，运行Gunicorn服务器（使用SSL）
+    command: gunicorn jigtool.wsgi:application --bind 0.0.0.0:8000 --workers 3 --certfile=/app/certs/server.crt --keyfile=/app/certs/server.key
+
+    # 挂载卷，实现文件共享
+    volumes:
+      - .:/app  # 将当前目录挂载到容器内的/app目录
+      - /Users/puzzle17/Documents/JigSol.Image/关卡图片库:/app/media/image_library  # 图片库挂载
+      - /Users/puzzle17/Documents/JigSol.Image/关卡图片库/tags:/app/media/tags  # 标签文件夹挂载
+      - /Users/puzzle17/Documents/json:/app/media/json_files  # JSON文件挂载
+
+    # 端口映射，将容器内的8000端口映射到宿主机的8000端口
+    ports:
+      - "0.0.0.0:8000:8000"
+
+    # 引用环境配置文件
+    env_file:
+      - .env
+
+    # 环境变量，覆盖或补充.env文件中的配置
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+    # 依赖关系，确保db和redis服务健康后再启动web服务
+    depends_on:
+      db:
+        condition: service_healthy  # 只有当db服务健康时才启动
+      redis:
+        condition: service_healthy  # 只有当redis服务健康时才启动
+
+    # 网络配置
+    networks:
+      - jig_network
+
+  # -------------------- 🚀 Celery Worker服务 --------------------
+  celery:
+    # 构建镜像，使用与web服务相同的Dockerfile
+    build: .
+
+    # 启动命令，运行Celery worker
+    command: celery -A jigtool worker -l info
+
+    # 挂载卷，与web服务相同
+    volumes:
+      - .:/app
+      - /Users/puzzle17/Documents/JigSol.Image/关卡图片库:/app/media/image_library
+      - /Users/puzzle17/Documents/JigSol.Image/关卡图片库/tags:/app/media/tags
+      - /Users/puzzle17/Documents/json:/app/media/json_files
+
+    # 引用环境配置文件
+    env_file:
+      - .env
+
+    # 环境变量
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+    # 依赖关系，确保redis和db服务启动后再启动celery服务
+    depends_on:
+      - redis
+      - db
+
+    # 网络配置
+    networks:
+      - jig_network
+
+  # -------------------- ⏰ Celery Beat服务 --------------------
+  celery-beat:
+    # 构建镜像，使用与web服务相同的Dockerfile
+    build: .
+
+    # 启动命令，运行Celery beat（定时任务调度器）
+    command: celery -A jigtool beat -l info
+
+    # 挂载卷，与web服务相同
+    volumes:
+      - .:/app
+      - /Users/puzzle17/Documents/JigSol.Image/关卡图片库:/app/media/image_library
+      - /Users/puzzle17/Documents/JigSol.Image/关卡图片库/tags:/app/media/tags
+      - /Users/puzzle17/Documents/json:/app/media/json_files
+
+    # 引用环境配置文件
+    env_file:
+      - .env
+
+    # 环境变量
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+    # 依赖关系，确保redis和db服务启动后再启动celery-beat服务
+    depends_on:
+      - redis
+      - db
+
+    # 网络配置
+    networks:
+      - jig_network
+
+# -------------------- 💾 定义挂载卷 --------------------
+volumes:
+  postgres_data:  # 数据库数据卷
+  redis_data:  # Redis数据卷
+
+# -------------------- 🌐 定义网络 --------------------
+networks:
+  jig_network:  # 自定义网络，用于连接所有服务
+    driver: bridge  # 使用bridge网络驱动

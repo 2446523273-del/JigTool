@@ -1,0 +1,45 @@
+# 忽略Git相关文件
+.git
+.gitignore
+
+# 忽略Python缓存文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 忽略虚拟环境
+venv/
+env/
+.venv/
+
+# 忽略IDE相关文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 忽略操作系统文件
+.DS_Store
+Thumbs.db
+
+# 忽略日志文件
+logs/
+*.log
+
+# 忽略备份文件
+backups/
+*.bak
+
+# 忽略环境配置文件（可选，根据实际情况决定）
+# .env
+
+# 忽略编译生成的文件
+build/
+dist/
+*.egg-info/
+
+# 忽略测试文件（可选，根据实际情况决定）
+tests/
+pytest.ini

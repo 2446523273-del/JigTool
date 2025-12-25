@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>审批管理中心 - Jig工具平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1890ff;
+            --secondary-color: #52c41a;
+            --warning-color: #faad14;
+            --danger-color: #ff4d4f;
+            --light-bg: #f5f5f5;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--light-bg);
+            margin: 0;
+            padding: 0;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            padding: 12px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar .navbar-brand {
+            font-weight: bold;
+            font-size: 20px;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        
+        .page-header {
+            background-color: white;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+        
+        .page-header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #262626;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .panel {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            padding: 16px 24px;
+            background-color: #fafafa;
+            border-bottom: 1px solid #e8e8e8;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .panel-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #262626;
+        }
+        
+        .panel-body {
+            padding: 24px;
+            height: calc(100% - 64px);
+        }
+        
+        /* 优化用户下拉菜单 */
+        .user-menu {
+            position: relative;
+        }
+        
+        .dropdown-toggle {
+            background-color: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .dropdown-toggle:hover,
+        .dropdown-toggle:focus {
+            background-color: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.3);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .dropdown-toggle::after {
+            margin-left: 8px;
+        }
+        
+        .dropdown-menu {
+            margin-top: 8px;
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            padding: 8px 0;
+            min-width: 180px;
+            backdrop-filter: blur(10px);
+            background-color: rgba(255, 255, 255, 0.95);
+        }
+        
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #262626;
+            transition: all 0.2s ease;
+            border-radius: 8px;
+            margin: 0 4px;
+        }
+        
+        .dropdown-item:hover,
+        .dropdown-item:focus {
+            background-color: #f0f5ff;
+            color: var(--primary-color);
+            transform: translateX(4px);
+        }
+        
+        .dropdown-item i {
+            width: 16px;
+            text-align: center;
+        }
+        
+        .dropdown-divider {
+            margin: 8px 0;
+            border-color: #f0f0f0;
+        }
+        
+        /* 左侧面板 - 提交列表 */
+        .submission-list {
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+        
+        .filter-section {
+            margin-bottom: 24px;
+            padding: 16px;
+            background-color: #f5f5f5;
+            border-radius: 8px;
+        }
+        
+        .filter-section h3 {
+            margin: 0 0 16px 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .filter-group {
+            margin-bottom: 16px;
+        }
+        
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .filter-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+        }
+        
+        .submission-item {
+            padding: 16px;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .submission-item:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+        }
+        
+        .submission-item.active {
+            border-color: var(--primary-color);
+            background-color: #e6f7ff;
+        }
+        
+        .submission-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+        
+        .submission-title {
+            font-weight: 600;
+            margin: 0;
+            font-size: 16px;
+        }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status-pending {
+            background-color: #fff7e6;
+            color: var(--warning-color);
+            border: 1px solid #ffd591;
+        }
+        
+        .status-approved {
+            background-color: #f6ffed;
+            color: var(--secondary-color);
+            border: 1px solid #b7eb8f;
+        }
+        
+        .status-rejected {
+            background-color: #fff2f0;
+            color: var(--danger-color);
+            border: 1px solid #ffccc7;
+        }
+        
+        .status-returned {
+            background-color: #fff1f0;
+            color: #ff7875;
+            border: 1px solid #ffccc7;
+        }
+        
+        .submission-meta {
+            font-size: 12px;
+            color: #8c8c8c;
+            margin: 4px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        /* 右侧面板 - 详情 */
+        .detail-section {
+            margin-bottom: 24px;
+        }
+        
+        .detail-section h3 {
+            margin: 0 0 16px 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .json-preview {
+            background-color: #f5f5f5;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 6px;
+            padding: 8px 16px;
+            transition: all 0.3s;
+        }
+        
+        /* 模态框样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            min-width: 500px;
+            max-width: 800px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h4 {
+            margin: 0;
+            color: #262626;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: #8c8c8c;
+            cursor: pointer;
+        }
+        
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* 通知样式 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            color: white;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: slideInRight 0.3s ease-out;
+        }
+        
+        .notification-success {
+            background-color: var(--secondary-color);
+        }
+        
+        .notification-warning {
+            background-color: var(--warning-color);
+        }
+        
+        .notification-error {
+            background-color: var(--danger-color);
+        }
+        
+        .notification-info {
+            background-color: var(--primary-color);
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <nav class="navbar navbar-tabs">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/dashboard/">
+                <i class="fas fa-cogs me-2"></i>
+                Jig工具平台
+            </a>
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard/">
+                        <i class="fas fa-home me-1"></i>
+                        仪表盘
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/level-editor/">
+                        <i class="fas fa-puzzle-piece me-1"></i>
+                        关卡编辑器
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/cloud/">
+                        <i class="fas fa-cloud me-1"></i>
+                        云端版本管理
+                    </a>
+                </li>
+                <li class="nav-item" id="review-center-tab">
+                    <a class="nav-link active" href="/admin/review/">
+                        <i class="fas fa-check-circle me-1"></i>
+                        审批中心
+                    </a>
+                </li>
+                <li class="nav-item" id="user-management-tab">
+                    <a class="nav-link" href="/admin/users/">
+                        <i class="fas fa-users me-1"></i>
+                        用户管理
+                    </a>
+                </li>
+            </ul>
+            <div class="user-info">
+                <span class="navbar-text" id="navbar-username">用户</span>
+                <button class="btn btn-sm btn-outline-light ms-3" onclick="logout()">
+                    <i class="fas fa-sign-out-alt me-1"></i>退出登录
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <style>
+        /* Tab导航样式 */
+        .navbar-tabs {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #096dd9 100%);
+            color: white;
+            padding: 0 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar-tabs .nav-tabs {
+            border-bottom: none;
+        }
+        
+        .navbar-tabs .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            border: none;
+            border-radius: 0;
+            padding: 16px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-tabs .nav-link:hover {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .navbar-tabs .nav-link.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-bottom: 2px solid white;
+        }
+        
+        .navbar-tabs .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        @media (max-width: 992px) {
+            .navbar-tabs .nav-link {
+                padding: 12px 16px;
+                font-size: 13px;
+            }
+        }
+    </style>
+    
+    <!-- 主内容区 -->
+    <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-check-circle me-2"></i>
+                审批管理中心
+            </h1>
+            <p class="text-muted mt-2">审批和管理用户提交的内容</p>
+        </div>
+        
+        <!-- 双栏布局 -->
+        <div class="main-content">
+            <!-- 左侧：提交列表 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        <i class="fas fa-list-ul me-1"></i>
+                        提交记录
+                    </h2>
+                </div>
+                <div class="panel-body">
+                    <!-- 筛选器 -->
+                    <div class="filter-section">
+                        <h3>
+                            <i class="fas fa-filter me-1"></i>
+                            筛选器
+                        </h3>
+                        
+                        <div class="filter-group">
+                            <label for="status-filter">审批状态</label>
+                            <select id="status-filter" class="form-select">
+                                <option value="">所有状态</option>
+                                <option value="pending">待审批</option>
+                                <option value="approved">审批通过</option>
+                                <option value="returned">退回修改</option>
+                                <option value="rejected">已拒绝</option>
+                            </select>
+                        </div>
+                        
+                        <button class="btn btn-primary" onclick="applyFilters()">
+                            <i class="fas fa-search"></i>
+                            应用筛选
+                        </button>
+                    </div>
+                    
+                    <!-- 提交列表 -->
+                    <div class="submission-list" id="submission-list">
+                        <!-- 提交项将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧：详情面板 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">
+                        <i class="fas fa-info-circle me-1"></i>
+                        详情面板
+                    </h2>
+                </div>
+                <div class="panel-body">
+                    <!-- 空状态 -->
+                    <div class="empty-state" id="empty-state" style="display: block; text-align: center; padding: 80px 20px; color: #8c8c8c;">
+                        <i class="fas fa-file-alt" style="font-size: 64px; margin-bottom: 16px; opacity: 0.5;"></i>
+                        <h3 style="margin: 0 0 8px 0;">请选择一个提交</h3>
+                        <p style="margin: 0;">从左侧列表中选择一个提交项查看详情</p>
+                    </div>
+                    
+                    <!-- 详情内容 -->
+                    <div id="detail-content" style="display: none;">
+                        <!-- 基本信息 -->
+                        <div class="detail-section">
+                            <h3>
+                                <i class="fas fa-info-circle me-1"></i>
+                                基本信息
+                            </h3>
+                            <div style="background-color: #f5f5f5; padding: 16px; border-radius: 8px;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                    <span style="font-weight: 500;">文件名：</span>
+                                    <span id="detail-json-name"></span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                    <span style="font-weight: 500;">提交人：</span>
+                                    <span id="detail-submitter"></span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                    <span style="font-weight: 500;">提交时间：</span>
+                                    <span id="detail-submit-time"></span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="font-weight: 500;">当前状态：</span>
+                                    <span id="detail-status"></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- JSON预览 -->
+                        <div class="detail-section">
+                            <h3>
+                                <i class="fas fa-code me-1"></i>
+                                JSON预览
+                            </h3>
+                            <div class="json-preview" id="json-preview">
+                                <!-- JSON内容将通过JavaScript动态生成 -->
+                            </div>
+                        </div>
+                        
+                        <!-- 操作按钮 -->
+                        <div class="action-buttons" id="action-buttons">
+                            <!-- 操作按钮将根据状态动态生成 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 引入JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/navigation-tabs.js?v=2"></script>
+    <script src="/static/admin_review.js"></script>
+</body>
+</html>
